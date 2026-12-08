@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Petualangan Menyelamatkan Masa Depan Indonesia — MPI 3D IPA Kelas IX</title>
+  <style>
+    :root {
+      --bg-dark: #071b2e;
+      --panel: rgba(8, 28, 48, 0.88);
+      --panel-border: rgba(125, 211, 252, 0.28);
+      --accent: #00d2ff;
+      --accent-2: #10b981;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --text: #f0f9ff;
+      --muted: #bae6fd;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* HUD Atas */
+    #hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill strong {
+      color: var(--warn);
+    }
+
+    button.btn {
+      background: linear-gradient(135deg, #0284c7, #00b4d8);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0, 180, 216, 0.3);
+    }
+
+    button.btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    button.btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button.btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.btn-secondary {
+      background: rgba(15, 45, 74, 0.92);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    button.btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    button.btn-warn {
+      background: linear-gradient(135deg, #d97706, #fbbf24);
+      color: #0f172a;
+      box-shadow: 0 4px 12px rgba(251, 191, 36, 0.3);
+    }
+
+    /* Prompt interaksi di tengah bawah */
+    #interact-prompt {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: none;
+      background: rgba(6, 24, 42, 0.94);
+      border: 1.5px solid var(--accent);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0, 210, 255, 0.28);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Overlay & Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(4, 15, 27, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal h2 {
+      font-size: 20px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .modal h3 {
+      font-size: 16px;
+      color: var(--warn);
+      margin: 12px 0 6px;
+    }
+
+    .modal p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(0, 210, 255, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      margin-bottom: 8px;
+    }
+
+    .mission-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .mission-card {
+      background: rgba(12, 37, 63, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mission-card.done {
+      border-color: var(--accent-2);
+    }
+
+    .mission-card.locked {
+      opacity: 0.65;
+    }
+
+    .mission-card .title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .mission-card .loc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      align-self: flex-start;
+    }
+
+    .st-done { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .st-open { background: rgba(0, 210, 255, 0.2); color: #7dd3fc; }
+    .st-lock { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+    .sim-box {
+      background: rgba(5, 20, 36, 0.85);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    .sim-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+
+    .sim-output {
+      font-size: 13px;
+      font-weight: 600;
+      color: #a7f3d0;
+      margin-top: 6px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .opt-btn {
+      text-align: left;
+      background: rgba(15, 42, 68, 0.9);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opt-btn:hover {
+      border-color: var(--accent);
+      background: rgba(20, 58, 94, 0.95);
+    }
+
+    .opt-btn.selected {
+      border-color: var(--warn);
+      background: rgba(251, 191, 36, 0.18);
+    }
+
+    .calc-input {
+      background: #061829;
+      border: 1px solid var(--accent);
+      color: #fff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      width: 150px;
+    }
+
+    #feedback-box {
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    #feedback-box.ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid #34d399;
+      color: #d1fae5;
+    }
+
+    #feedback-box.err {
+      display: block;
+      background: rgba(248, 113, 113, 0.18);
+      border: 1px solid #f87171;
+      color: #fee2e2;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .artefact-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 12px;
+    }
+
+    .artefact-chip {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 42, 68, 0.7);
+      color: #94a3b8;
+    }
+
+    .artefact-chip.collected {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: var(--warn);
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    /* Kontrol Sentuh Smartphone */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      z-index: 11;
+      pointer-events: none;
+      display: none;
+    }
+
+    #joystick-zone {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      background: rgba(8, 28, 48, 0.65);
+      border: 2px solid rgba(125, 211, 252, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 46px;
+      height: 46px;
+      margin-top: -23px;
+      margin-left: -23px;
+      border-radius: 50%;
+      background: rgba(0, 210, 255, 0.75);
+      border: 2px solid #fff;
+      pointer-events: none;
+    }
+
+    #action-pad {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      background: rgba(8, 28, 48, 0.78);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .touch-btn.primary {
+      background: rgba(16, 185, 129, 0.85);
+    }
+
+    @media (max-width: 768px) {
+      #touch-controls.active {
+        display: block;
+      }
+      .pill {
+        font-size: 11px;
+        padding: 5px 9px;
+      }
+      button.btn {
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+      .modal {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- HUD Permainan -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="pill">Zona: <strong id="hud-zone">Pesisir Nusantara</strong></div>
+      <div class="pill">Skor: <strong id="hud-score">0</strong></div>
+      <div class="pill">Misi: <strong id="hud-missions">0/5</strong></div>
+      <div class="pill">Artefak: <strong id="hud-artefacts">0/5</strong></div>
+    </div>
+    <div class="hud-group">
+      <button class="btn btn-secondary" id="btn-open-map">Peta Misi</button>
+      <button class="btn btn-secondary" id="btn-open-guide">Kontrol</button>
+      <button class="btn btn-warn" id="btn-open-chest" disabled>Peti Harta Karun</button>
+      <button class="btn btn-success" id="btn-open-eval">Evaluasi</button>
+    </div>
+  </div>
+
+  <!-- Tombol Interaksi Cepat -->
+  <div id="interact-prompt">[E] Interaksi Misi</div>
+
+  <!-- Kontrol Sentuh Smartphone -->
+  <div id="touch-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <div id="action-pad">
+      <button class="touch-btn primary" id="touch-interact">Aksi</button>
+      <button class="touch-btn" id="touch-jump">Naik/Lompat</button>
+    </div>
+  </div>
+
+  <!-- Modal Utama -->
+  <div class="overlay active" id="modal-overlay">
+    <div class="modal" id="modal-box"></div>
+  </div>
+
+  <!-- Three.js dari CDN -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      if (typeof THREE === "undefined") {
+        document.getElementById("modal-box").innerHTML = `
+          <span class="badge">Pemberitahuan Teknis</span>
+          <h2>Pustaka Three.js Belum Termuat</h2>
+          <p>Lingkungan 3D membutuhkan koneksi ke pustaka Three.js agar rendering 3D dapat berjalan. Periksa koneksi internet browser lalu muat ulang halaman.</p>
+        `;
+        return;
+      }
+
+      // ==========================================
+      // DATA MISI & MATERI (BAB 5 IPA KELAS IX)
+      // ==========================================
+      const MISSIONS = [
+        {
+          id: 1,
+          code: "MISI 1",
+          title: "Menjinakkan Muatan Liar Sungai & Danau",
+          location: "Sungai & Danau Indonesia",
+          artefact: "Artefak Elektroskop & Coulomb",
+          pos: { x: -16, z: 12 },
+          summary: "Listrik statis terjadi karena perpindahan muatan (elektron) akibat gesekan. Muatan sejenis tolak-menolak, berbeda tarik-menarik. Gaya Coulomb: Fc = k·(q1·q2)/r² dan kuat medan listrik: E = k·Q/r².",
+          simType: "coulomb",
+          question: {
+            prompt: "Dua muatan listrik q1 dan q2 terpisah pada jarak r. Jika jarak kedua muatan diperbesar menjadi 2 kali semula (dengan muatan tetap), bagaimana besar gaya listriknya?",
+            options: [
+              "Menjadi 1/4 kali gaya semula (berbanding terbalik dengan kuadrat jarak)",
+              "Menjadi 2 kali gaya semula",
+              "Menjadi 1/2 kali gaya semula",
+              "Tetap sama karena muatan tidak berubah"
+            ],
+            correct: 0,
+            explainOk: "Tepat! Menurut hukum Coulomb, gaya listrik berbanding terbalik dengan kuadrat jarak (F ∝ 1/r²), sehingga jarak 2r membuat gaya menjadi 1/2² = 1/4 kali semula.",
+            explainErr: "Ingat hubungan F ∝ 1/r² pada hukum Coulomb: jika jarak digandakan (2r), penyebutnya dikuadratkan menjadi 4."
+          },
+          calc: {
+            prompt: "Hitung kuat arus listrik (I) dalam Ampere jika muatan q = 12 C mengalir melalui penghantar selama t = 4 detik! (Rumus: I = q / t — tulis angka saja, misal 3)",
+            answer: 3,
+            tolerance: 0.01,
+            explainOk: "Benar! I = q / t = 12 C / 4 s = 3 Ampere.",
+            explainErr: "Gunakan rumus I = q / t dengan q = 12 coulomb dan t = 4 detik."
+          }
+        },
+        {
+          id: 2,
+          code: "MISI 2",
+          title: "Rangkaian Pintar Stasiun Pengelolaan Sampah",
+          location: "Tempat Pembuangan & Pengelolaan Sampah",
+          artefact: "Artefak Rangkaian & Hukum Ohm",
+          pos: { x: 16, z: 12 },
+          summary: "Arus konvensional mengalir dari kutub positif ke negatif (berlawanan dengan gerak elektron). Hukum Ohm: V = I·R. Rangkaian paralel menjaga jalur lain tetap menyala jika satu cabang terputus; daya listrik: P = V·I.",
+          simType: "circuit",
+          question: {
+            prompt: "Mengapa instalasi penerangan rumah umumnya menggunakan rangkaian paralel dibanding rangkaian seri?",
+            options: [
+              "Jika satu lampu padam atau jalur terputus, arus tetap mengalir ke cabang lain sehingga lampu lain tetap menyala",
+              "Karena pada rangkaian paralel kuat arus di setiap cabang selalu sama besar",
+              "Karena rangkaian paralel tidak membutuhkan sumber tegangan",
+              "Karena hambatan total rangkaian paralel selalu lebih besar dari tiap hambatan"
+            ],
+            correct: 0,
+            explainOk: "Benar! Rangkaian paralel memiliki percabangan sehingga jika satu cabang terputus, lampu pada cabang lain tetap menyala.",
+            explainErr: "Perhatikan sifat percabangan rangkaian paralel saat satu bagian padam atau terputus."
+          },
+          calc: {
+            prompt: "Sebuah lampu bertuliskan 12 W dihubungkan ke sumber tegangan 6 V. Berapakah kuat arus listrik (I) dalam Ampere? (Rumus: P = V × I — tulis angka saja, misal 2)",
+            answer: 2,
+            tolerance: 0.01,
+            explainOk: "Tepat! Dari P = V × I, maka I = P / V = 12 W / 6 V = 2 Ampere.",
+            explainErr: "Gunakan rumus P = V × I, sehingga I = P / V."
+          }
+        },
+        {
+          id: 3,
+          code: "MISI 3",
+          title: "Penyelamatan Terumbu Karang dari Limbah Logam",
+          location: "Terumbu Karang & Laut Dalam",
+          artefact: "Artefak Magnet & Elektromagnet",
+          pos: { x: -18, z: -14 },
+          summary: "Kutub senama magnet saling tolak, berbeda saling tarik; garis gaya terapat berada di kutub. Kawat berarus menimbulkan medan magnet (Oersted) dan makin kuat pada kumparan/solenoid. Memilah sampah logam mendukung SDG 11 & 12.",
+          simType: "magnet",
+          question: {
+            prompt: "Apa yang terjadi pada jarum kompas di dekat kawat lurus ketika kawat tersebut dialiri arus listrik (percobaan Oersted)?",
+            options: [
+              "Jarum kompas menyimpang karena arus listrik menimbulkan medan magnet di sekitar kawat",
+              "Jarum kompas selalu menunjuk ke bawah karena gravitasi",
+              "Jarum kompas meleleh karena hambatan kawat",
+              "Tidak ada pengaruh apa pun karena listrik dan magnet tidak berkaitan"
+            ],
+            correct: 0,
+            explainOk: "Benar! Oersted (1820) menemukan bahwa arus listrik yang mengalir pada kawat menimbulkan medan magnet sehingga memengaruhi jarum kompas.",
+            explainErr: "Ingat temuan Hans Christian Oersted tentang hubungan arus listrik dan medan magnet di sekitar kawat."
+          },
+          calc: {
+            prompt: "Hitung besar gaya Lorentz (F) dalam Newton jika arus I = 2 A mengalir tegak lurus (sin 90° = 1) pada kawat sepanjang L = 3 m di dalam medan magnet B = 0,5 T! (F = I·L·B·sin θ — tulis angka saja)",
+            answer: 3,
+            tolerance: 0.01,
+            explainOk: "Tepat! F = 2 A × 3 m × 0,5 T × sin 90° = 3 Newton.",
+            explainErr: "Kalikan I × L × B × sin(90°), dengan sin 90° = 1."
+          }
+        },
+        {
+          id: 4,
+          code: "MISI 4",
+          title: "Menyalakan Turbin Gua Bawah Laut & Kapal",
+          location: "Gua Bawah Laut & Bangkai Kapal",
+          artefact: "Artefak Induksi Faraday & Generator",
+          pos: { x: 18, z: -14 },
+          summary: "Induksi elektromagnetik (Faraday & hukum Lenz): perubahan fluks magnetik pada kumparan menimbulkan GGL induksi (E = -N·ΔΦ/Δt). Generator mengubah energi gerak (mekanik) menjadi energi listrik menggunakan rotor, stator, dan slip ring.",
+          simType: "generator",
+          question: {
+            prompt: "Bagaimana prinsip kerja generator listrik dalam mengubah energi?",
+            options: [
+              "Mengubah energi gerak (mekanik) menjadi energi listrik melalui induksi elektromagnetik",
+              "Mengubah energi listrik menjadi energi kimia di dalam baterai",
+              "Menciptakan energi listrik baru tanpa sumber energi gerak",
+              "Mengubah panas matahari langsung lewat efek photovoltaic"
+            ],
+            correct: 0,
+            explainOk: "Benar! Generator mengubah energi gerak menjadi energi listrik berdasarkan induksi elektromagnetik (hukum Faraday).",
+            explainErr: "Ingat: generator tidak membuat energi dari ketiadaan, melainkan mengubah bentuk energi gerak menjadi listrik."
+          },
+          calc: {
+            prompt: "Menurut hukum Faraday, jika jumlah lilitan kumparan N = 50 dan laju perubahan fluks magnetik (ΔΦ/Δt) = 0,2 Wb/s, berapa besar GGL induksi (|E|) dalam Volt? (|E| = N · ΔΦ/Δt — tulis angka saja)",
+            answer: 10,
+            tolerance: 0.01,
+            explainOk: "Tepat! |E| = 50 × 0,2 = 10 Volt.",
+            explainErr: "Kalikan jumlah lilitan (N = 50) dengan laju perubahan fluks (0,2 Wb/s)."
+          }
+        },
+        {
+          id: 5,
+          code: "MISI 5",
+          title: "Energi Bersih Pesisir Masa Depan Indonesia",
+          location: "Pantai & Pesisir Indonesia",
+          artefact: "Artefak Energi Terbarukan Nusantara",
+          pos: { x: 0, z: -24 },
+          summary: "Energi alternatif/terbarukan seperti angin (PLTB) dan cahaya matahari (sel surya dengan efek photovoltaic pada semikonduktor tipe-N dan tipe-P) ramah lingkungan. PLTN memanfaatkan panas reaksi fisi inti uranium untuk uap pemutar turbin.",
+          simType: "energy",
+          question: {
+            prompt: "Bagaimana sel surya (solar cell / photovoltaic) menghasilkan arus listrik saat terkena cahaya matahari?",
+            options: [
+              "Energi foton cahaya matahari membebaskan elektron pada sambungan semikonduktor tipe-N dan tipe-P",
+              "Cahaya matahari memanaskan air untuk memutar slip ring generator",
+              "Cahaya matahari menggesekkan kain wol dengan kaca",
+              "Sel surya membakar uranium di dalam reaktor"
+            ],
+            correct: 0,
+            explainOk: "Luar biasa! Efek photovoltaic terjadi ketika foton cahaya matahari membebaskan elektron pada semikonduktor tipe-N dan tipe-P sehingga mengalirkan arus listrik.",
+            explainErr: "Perhatikan mekanisme efek photovoltaic pada bahan semikonduktor tipe-N dan tipe-P saat terkena cahaya."
+          },
+          calc: {
+            prompt: "Sebuah lampu 24 W dinyalakan selama 10 detik. Berapa besar energi listrik (E) yang digunakan dalam satuan Joule? (Rumus: P = E / t → E = P × t — tulis angka saja)",
+            answer: 240,
+            tolerance: 0.01,
+            explainOk: "Tepat! E = P × t = 24 W × 10 s = 240 Joule.",
+            explainErr: "Gunakan rumus E = P × t dengan P = 24 watt dan t = 10 detik."
+          }
+        }
+      ];
+
+      // ==========================================
+      // STATE PERMAINAN & EVALUASI
+      // ==========================================
+      const state = {
+        started: false,
+        score: 0,
+        completedMissions: new Set(),
+        artefacts: new Set(),
+        answeredCorrect: 0,
+        totalQuestions: 0,
+        finalChallengeDone: false,
+        chestOpened: false,
+        activeMission: null,
+        selectedOption: null,
+        simDistance: 2,
+        simCircuitMode: "paralel",
+        simMagnetType: "solenoid",
+        simGenSpeed: 2,
+        simEnergySource: "surya"
+      };
+
+      // ==========================================
+      // INISIALISASI THREE.JS (DUNIA 3D)
+      // ==========================================
+      const container = document.getElementById("canvas-container");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0a2e4d);
+      scene.fog = new THREE.FogExp2(0x0a2e4d, 0.013);
+
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
+      camera.position.set(0, 7, 14);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0x93c5fd, 0.85);
+      scene.add(ambientLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+      sunLight.position.set(22, 35, 18);
+      scene.add(sunLight);
+
+      const underLight = new THREE.PointLight(0x00e5ff, 1.4, 35);
+      underLight.position.set(-15, 2, -12);
+      scene.add(underLight);
+
+      // Dasar laut & daratan pesisir nusantara
+      const seabedGeo = new THREE.PlaneGeometry(140, 140, 48, 48);
+      seabedGeo.rotateX(-Math.PI / 2);
+      const posAttr = seabedGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const z = posAttr.getZ(i);
+        let y = -2.2 + Math.sin(x * 0.12) * 0.45 + Math.cos(z * 0.12) * 0.45;
+        if (z < -25) {
+          y += Math.min(8, (-25 - z) * 0.35) + Math.abs(Math.sin(x * 0.18)) * 1.4;
+        }
+        posAttr.setY(i, y);
+      }
+      seabedGeo.computeVertexNormals();
+      const seabedMat = new THREE.MeshStandardMaterial({
+        color: 0x1e5f74,
+        roughness: 0.85,
+        metalness: 0.05
+      });
+      const seabed = new THREE.Mesh(seabedGeo, seabedMat);
+      scene.add(seabed);
+
+      // Permukaan air laut / danau 3D
+      const waterGeo = new THREE.PlaneGeometry(140, 140, 24, 24);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.15,
+        metalness: 0.25
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = 1.6;
+      scene.add(waterMesh);
+
+      // Pegunungan nusantara di kejauhan
+      const mountainMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.9 });
+      const peakMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 });
+      [
+        { x: -35, z: -48, r: 12, h: 15 },
+        { x: -10, z: -52, r: 15, h: 19 },
+        { x: 18, z: -50, r: 13, h: 16 },
+        { x: 40, z: -46, r: 11, h: 13 }
+      ].forEach((m, idx) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, 7), idx === 1 ? peakMat : mountainMat);
+        cone.position.set(m.x, m.h / 2 - 2.5, m.z);
+        scene.add(cone);
+      });
+
+      // Terumbu karang 3D & tanaman laut
+      const coralColors = [0xf43f5e, 0xfb923c, 0xfacc15, 0xa855f7, 0x2dd4bf];
+      const seaPlants = [];
+      for (let i = 0; i < 36; i++) {
+        const cx = ((i * 19) % 70) - 35;
+        const cz = ((i * 29) % 56) - 28;
+        if (cz < -26) continue;
+        if (i % 2 === 0) {
+          const coral = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.65 + (i % 3) * 0.25, 0),
+            new THREE.MeshStandardMaterial({ color: coralColors[i % coralColors.length], roughness: 0.6 })
+          );
+          coral.position.set(cx, -1.5, cz);
+          scene.add(coral);
+        } else {
+          const plant = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.14, 1.8, 6),
+            new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.7 })
+          );
+          plant.position.set(cx, -1.1, cz);
+          scene.add(plant);
+          seaPlants.push({ mesh: plant, phase: i * 0.7 });
+        }
+      }
+
+      // Ikan 3D
+      const fishList = [];
+      for (let i = 0; i < 14; i++) {
+        const fishGroup = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.ConeGeometry(0.28, 0.85, 6),
+          new THREE.MeshStandardMaterial({ color: coralColors[(i + 1) % coralColors.length] })
+        );
+        body.rotation.z = Math.PI / 2;
+        fishGroup.add(body);
+        const angle = (i / 14) * Math.PI * 2;
+        const radius = 8 + (i % 5) * 4.5;
+        fishGroup.position.set(Math.cos(angle) * radius, 0.2 + (i % 3) * 0.4, Math.sin(angle) * radius);
+        scene.add(fishGroup);
+        fishList.push({ group: fishGroup, angle, radius, speed: 0.35 + (i % 4) * 0.12, yBase: fishGroup.position.y });
+      }
+
+      // Gelembung bawah laut
+      const bubbleGeo = new THREE.BufferGeometry();
+      const bubbleCount = 120;
+      const bubblePositions = new Float32Array(bubbleCount * 3);
+      for (let i = 0; i < bubbleCount; i++) {
+        bubblePositions[i * 3] = (Math.random() - 0.5) * 65;
+        bubblePositions[i * 3 + 1] = -2 + Math.random() * 3.6;
+        bubblePositions[i * 3 + 2] = -30 + Math.random() * 55;
+      }
+      bubbleGeo.setAttribute("position", new THREE.BufferAttribute(bubblePositions, 3));
+      const bubbles = new THREE.Points(
+        bubbleGeo,
+        new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.18, transparent: true, opacity: 0.75 })
+      );
+      scene.add(bubbles);
+
+      // Karakter Utama 3D
+      const player = new THREE.Group();
+      const suitMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5, roughness: 0.15 });
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.32, 0.95, 10), suitMat);
+      torso.position.y = 0.55;
+      player.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), suitMat);
+      head.position.y = 1.25;
+      player.add(head);
+
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.22), visorMat);
+      visor.position.set(0, 1.27, 0.24);
+      player.add(visor);
+
+      player.position.set(0, 0.5, 18);
+      scene.add(player);
+
+      // Titik Misi 3D
+      const missionNodes = [];
+      MISSIONS.forEach((m) => {
+        const nodeGroup = new THREE.Group();
+        nodeGroup.position.set(m.pos.x, 0.2, m.pos.z);
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1.35, 0.08, 8, 24),
+          new THREE.MeshStandardMaterial({ color: 0x00d2ff, emissive: 0x0284c7, emissiveIntensity: 0.5 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        nodeGroup.add(ring);
+
+        const beacon = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.55, 0),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.4 })
+        );
+        beacon.position.y = 1.4;
+        nodeGroup.add(beacon);
+
+        scene.add(nodeGroup);
+        missionNodes.push({ mission: m, group: nodeGroup, beacon, ring });
+      });
+
+      // Peti Harta Karun Akhir
+      const chestGroup = new THREE.Group();
+      chestGroup.position.set(0, 0.2, -16);
+      const chestBase = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 0.95, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.3, roughness: 0.5 })
+      );
+      chestBase.position.y = 0.5;
+      chestGroup.add(chestBase);
+
+      const chestLid = new THREE.Mesh(
+        new THREE.BoxGeometry(1.64, 0.35, 1.04),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.25 })
+      );
+      chestLid.position.set(0, 1.1, 0);
+      chestGroup.add(chestLid);
+      scene.add(chestGroup);
+
+      // ==========================================
+      // INPUT KEYBOARD, MOUSE RAYCAST & JOYSTICK HP
+      // ==========================================
+      const keys = {};
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+        if (e.code === "KeyE" && state.started && !isModalOpen()) {
+          triggerNearestInteraction();
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      renderer.domElement.addEventListener("pointerdown", (e) => {
+        if (!state.started || isModalOpen()) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const interactables = [...missionNodes.map((n) => n.beacon), chestGroup];
+        const hits = raycaster.intersectObjects(interactables, true);
+        if (hits.length > 0) {
+          const hitObj = hits[0].object;
+          if (hitObj === chestGroup || hitObj.parent === chestGroup) {
+            openChestModal();
+            return;
+          }
+          const found = missionNodes.find((n) => n.beacon === hitObj || n.group.children.includes(hitObj));
+          if (found) openMissionModal(found.mission.id);
+        }
+      });
+
+      const joyZone = document.getElementById("joystick-zone");
+      const joyKnob = document.getElementById("joystick-knob");
+      let joyActive = false;
+      let joyVec = { x: 0, z: 0 };
+
+      function updateJoystick(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const maxR = 40;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyVec.x = dx / maxR;
+        joyVec.z = dy / maxR;
+      }
+
+      joyZone.addEventListener("pointerdown", (e) => {
+        joyActive = true;
+        joyZone.setPointerCapture(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener("pointermove", (e) => {
+        if (joyActive) updateJoystick(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener("pointerup", () => {
+        joyActive = false;
+        joyVec = { x: 0, z: 0 };
+        joyKnob.style.transform = "translate(0px, 0px)";
+      });
+
+      let touchJumpHeld = false;
+      document.getElementById("touch-jump").addEventListener("pointerdown", () => { touchJumpHeld = true; });
+      document.getElementById("touch-jump").addEventListener("pointerup", () => { touchJumpHeld = false; });
+      document.getElementById("touch-interact").addEventListener("click", () => {
+        if (!isModalOpen()) triggerNearestInteraction();
+      });
+
+      function detectMobile() {
+        const tc = document.getElementById("touch-controls");
+        if (window.innerWidth <= 768 || "ontouchstart" in window) {
+          tc.classList.add("active");
+        } else {
+          tc.classList.remove("active");
+        }
+      }
+      detectMobile();
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        detectMobile();
+      });
+
+      // ==========================================
+      // LOGIKA INTERAKSI, MISI, SIMULASI & EVALUASI
+      // ==========================================
+      const overlay = document.getElementById("modal-overlay");
+      const modalBox = document.getElementById("modal-box");
+      const interactPrompt = document.getElementById("interact-prompt");
+
+      function isModalOpen() {
+        return overlay.classList.contains("active");
+      }
+
+      function closeModal() {
+        overlay.classList.remove("active");
+        state.activeMission = null;
+        state.selectedOption = null;
+      }
+
+      function showModal(html) {
+        modalBox.innerHTML = html;
+        overlay.classList.add("active");
+      }
+
+      function updateHUD() {
+        document.getElementById("hud-score").textContent = state.score;
+        document.getElementById("hud-missions").textContent = `${state.completedMissions.size}/${MISSIONS.length}`;
+        document.getElementById("hud-artefacts").textContent = `${state.artefacts.size}/${MISSIONS.length}`;
+
+        const allMissionsDone = state.completedMissions.size === MISSIONS.length;
+        const chestBtn = document.getElementById("btn-open-chest");
+        chestBtn.disabled = !allMissionsDone;
+        chestBtn.textContent = state.chestOpened
+          ? "Harta Karun Terbuka"
+          : allMissionsDone
+            ? "Buka Peti Harta Karun!"
+            : "Peti Terkunci";
+
+        const z = player.position.z;
+        const x = player.position.x;
+        let zoneName = "Pesisir Nusantara";
+        if (z > 6 && x < 0) zoneName = "Sungai & Danau Indonesia";
+        else if (z > 6 && x >= 0) zoneName = "Tempat Pembuangan & Pengelolaan Sampah";
+        else if (z <= 6 && z > -10 && x < 0) zoneName = "Terumbu Karang & Laut Dalam";
+        else if (z <= 6 && z > -10 && x >= 0) zoneName = "Gua Bawah Laut & Bangkai Kapal";
+        else zoneName = "Pantai & Pesisir Menuju Masa Depan";
+        document.getElementById("hud-zone").textContent = zoneName;
+      }
+
+      function openIntroModal() {
+        showModal(`
+          <span class="badge">IPA Kelas IX • Bab 5: Listrik, Magnet, dan Energi Alternatif</span>
+          <h2>Petualangan Menyelamatkan Masa Depan Indonesia</h2>
+          <p>Selamat datang, Penyelamat Lingkungan! Jelajahi dunia 3D perairan dan pesisir Nusantara—mulai dari sungai dan danau, tempat pengelolaan sampah, terumbu karang, gua bawah laut, hingga pesisir energi bersih.</p>
+          <h3>Kisah Petualangan</h3>
+          <p>Sampah, limbah logam, dan kebutuhan energi yang terus meningkat mengancam masa depan lingkungan. Selesaikan <strong>5 misi sains interaktif</strong>, kumpulkan <strong>5 artefak pengetahuan</strong>, taklukkan tantangan akhir, dan buka <strong>Peti Harta Karun</strong> untuk menyelamatkan masa depan Indonesia!</p>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" id="intro-guide-btn">Petunjuk Kontrol</button>
+            <button class="btn btn-success" id="intro-start-btn">Mulai Petualangan 3D</button>
+          </div>
+        `);
+        document.getElementById("intro-guide-btn").onclick = openGuideModal;
+        document.getElementById("intro-start-btn").onclick = () => {
+          state.started = true;
+          document.getElementById("hud").style.display = "flex";
+          closeModal();
+          openMapModal();
+        };
+      }
+
+      function openGuideModal() {
+        showModal(`
+          <span class="badge">Panduan Kontrol & Interaksi</span>
+          <h2>Cara Bermain di Laptop & Smartphone</h2>
+          <h3>Kontrol Laptop (Keyboard & Mouse)</h3>
+          <p>• <strong>W A S D / Tombol Panah:</strong> Berjalan atau berenang ke berbagai arah.<br/>
+             • <strong>Shift:</strong> Berlari / melaju lebih cepat.<br/>
+             • <strong>Spasi:</strong> Melompat di darat atau berenang naik di air (<strong>C</strong> untuk menyelam turun).<br/>
+             • <strong>E atau Klik Objek 3D:</strong> Mengaktifkan misi atau membuka Peti Harta Karun.</p>
+          <h3>Kontrol Smartphone (Layar Sentuh)</h3>
+          <p>• <strong>Joystick Kiri:</strong> Menggerakkan karakter.<br/>
+             • <strong>Tombol Naik/Lompat:</strong> Melompat atau naik di air.<br/>
+             • <strong>Tombol Aksi / Tap Objek:</strong> Berinteraksi dengan titik misi atau peti.</p>
+          <div class="modal-footer">
+            <button class="btn" id="close-guide-btn">Mengerti, Lanjutkan</button>
+          </div>
+        `);
+        document.getElementById("close-guide-btn").onclick = () => {
+          if (!state.started) openIntroModal();
+          else closeModal();
+        };
+      }
+
+      function openMapModal() {
+        const cardsHtml = MISSIONS.map((m) => {
+          const done = state.completedMissions.has(m.id);
+          const unlocked = m.id === 1 || state.completedMissions.has(m.id - 1) || done;
+          const statusClass = done ? "st-done" : unlocked ? "st-open" : "st-lock";
+          const statusText = done ? "Selesai" : unlocked ? "Terbuka" : "Selesaikan Misi Sebelumnya";
+          return `
+            <div class="mission-card ${done ? "done" : ""} ${!unlocked ? "locked" : ""}">
+              <div>
+                <span class="status-tag ${statusClass}">${statusText}</span>
+                <div class="title" style="margin-top:6px;">${m.code}: ${m.title}</div>
+                <div class="loc">Lokasi: ${m.location}</div>
+                <div class="loc">Artefak: ${m.artefact}</div>
+              </div>
+              <div style="display:flex; gap:6px; margin-top:8px;">
+                <button class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="window.__teleportMission(${m.id})">Ke Lokasi 3D</button>
+                <button class="btn" style="padding:6px 10px; font-size:12px;" ${unlocked ? "" : "disabled"} onclick="window.__openMission(${m.id})">Mulai Misi</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        showModal(`
+          <span class="badge">Peta Perjalanan & Misi</span>
+          <h2>Peta Misi Penyelamatan Nusantara</h2>
+          <p>Kamu bisa berjalan langsung ke titik misi bercahaya di dunia 3D, atau memilih <strong>Ke Lokasi 3D</strong> untuk mendekati zona misi.</p>
+          <div class="mission-grid">${cardsHtml}</div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" id="map-close-btn">Kembali ke Dunia 3D</button>
+          </div>
+        `);
+        document.getElementById("map-close-btn").onclick = closeModal;
+      }
+
+      window.__teleportMission = function (id) {
+        const m = MISSIONS.find((item) => item.id === id);
+        if (!m) return;
+        player.position.set(m.pos.x, 0.4, m.pos.z + 2.5);
+        closeModal();
+        updateHUD();
+      };
+
+      window.__openMission = function (id) {
+        openMissionModal(id);
+      };
+
+      function renderSimHtml(m) {
+        if (m.simType === "coulomb") {
+          const fcPreview = (1 / (state.simDistance * state.simDistance)).toFixed(3);
+          return `
+            <div class="sim-box">
+              <strong>Simulasi Interaktif Gaya Coulomb & Medan Listrik</strong>
+              <div class="sim-row">
+                <label>Jarak antar-muatan (r): <strong id="sim-r-val">${state.simDistance}x</strong></label>
+                <input type="range" id="sim-r-range" min="1" max="4" step="1" value="${state.simDistance}" />
+              </div>
+              <div class="sim-output" id="sim-coulomb-out">Perbandingan gaya relatif (Fc / F0): ${fcPreview} kali • Muatan berbeda saling tarik, sejenis saling tolak.</div>
+            </div>
+          `;
+        }
+        if (m.simType === "circuit") {
+          const isPar = state.simCircuitMode === "paralel";
+          return `
+            <div class="sim-box">
+              <strong>Simulasi Interaktif Rangkaian Lampu (Seri vs Paralel)</strong>
+              <div class="sim-row">
+                <button class="btn ${isPar ? "btn-success" : "btn-secondary"}" id="sim-mode-par">Rangkaian Paralel</button>
+                <button class="btn ${!isPar ? "btn-success" : "btn-secondary"}" id="sim-mode-ser">Rangkaian Seri</button>
+              </div>
+              <div class="sim-output" id="sim-circuit-out">
+                ${isPar
+                  ? "Mode Paralel aktif: Jika 1 cabang lampu diputus, cabang lain tetap mendapat tegangan & menyala."
+                  : "Mode Seri aktif: Semua lampu pada 1 jalur; jika 1 jalur terputus, seluruh jalur ikut padam."}
+              </div>
+            </div>
+          `;
+        }
+        if (m.simType === "magnet") {
+          const mapInfo = {
+            batang: "Magnet batang: kutub U & S di ujung, garis gaya terapat di kedua kutub.",
+            u: "Magnet U (tapal kuda): kutub berdekatan menghasilkan medan kuat di celah kutub.",
+            solenoid: "Kumparan / Elektromagnet (Oersted): arus listrik pada lilitan memperkuat medan magnet untuk memilah sampah logam (SDG 11 & 12)."
+          };
+          return `
+            <div class="sim-box">
+              <strong>Simulasi Pemilah Sampah Logam & Medan Magnet</strong>
+              <div class="sim-row">
+                <button class="btn ${state.simMagnetType === "batang" ? "btn-success" : "btn-secondary"}" data-mag="batang">Magnet Batang</button>
+                <button class="btn ${state.simMagnetType === "u" ? "btn-success" : "btn-secondary"}" data-mag="u">Magnet U</button>
+                <button class="btn ${state.simMagnetType === "solenoid" ? "btn-success" : "btn-secondary"}" data-mag="solenoid">Elektromagnet (Solenoid)</button>
+              </div>
+              <div class="sim-output" id="sim-mag-out">${mapInfo[state.simMagnetType]}</div>
+            </div>
+          `;
+        }
+        if (m.simType === "generator") {
+          const emf = (50 * state.simGenSpeed * 0.1).toFixed(1);
+          return `
+            <div class="sim-box">
+              <strong>Simulasi Rotor & Induksi Elektromagnetik (Generator)</strong>
+              <div class="sim-row">
+                <label>Kecepatan putar rotor: <strong id="sim-gen-val">${state.simGenSpeed}x</strong></label>
+                <input type="range" id="sim-gen-range" min="1" max="5" step="1" value="${state.simGenSpeed}" />
+              </div>
+              <div class="sim-output" id="sim-gen-out">Perubahan fluks magnetik memicu GGL induksi relatif: ~${emf} satuan (energi gerak → energi listrik).</div>
+            </div>
+          `;
+        }
+        const eInfo = {
+          surya: "Sel Surya (Photovoltaic): foton cahaya matahari membebaskan elektron pada semikonduktor tipe-N dan tipe-P.",
+          angin: "PLTB (Tenaga Angin): energi gerak angin memutar bilah turbin & generator tanpa emisi karbon.",
+          nuklir: "PLTN: reaksi fisi inti uranium menghasilkan panas/uap bertekanan tinggi untuk memutar turbin & generator."
+        };
+        return `
+          <div class="sim-box">
+            <strong>Eksplorasi Sumber Energi Alternatif</strong>
+            <div class="sim-row">
+              <button class="btn ${state.simEnergySource === "surya" ? "btn-success" : "btn-secondary"}" data-en="surya">Sel Surya</button>
+              <button class="btn ${state.simEnergySource === "angin" ? "btn-success" : "btn-secondary"}" data-en="angin">Angin (PLTB)</button>
+              <button class="btn ${state.simEnergySource === "nuklir" ? "btn-success" : "btn-secondary"}" data-en="nuklir">Tenaga Nuklir (PLTN)</button>
+            </div>
+            <div class="sim-output" id="sim-en-out">${eInfo[state.simEnergySource]}</div>
+          </div>
+        `;
+      }
+
+      function bindSimEvents(m) {
+        if (m.simType === "coulomb") {
+          const rng = document.getElementById("sim-r-range");
+          rng.addEventListener("input", () => {
+            state.simDistance = Number(rng.value);
+            document.getElementById("sim-r-val").textContent = `${state.simDistance}x`;
+            const ratio = (1 / (state.simDistance * state.simDistance)).toFixed(3);
+            document.getElementById("sim-coulomb-out").textContent =
+              `Jika jarak ${state.simDistance}x semula, besar gaya listrik menjadi ${ratio}x gaya awal (F ∝ 1/r²).`;
+          });
+        } else if (m.simType === "circuit") {
+          document.getElementById("sim-mode-par").onclick = () => {
+            state.simCircuitMode = "paralel";
+            openMissionModal(m.id);
+          };
+          document.getElementById("sim-mode-ser").onclick = () => {
+            state.simCircuitMode = "seri";
+            openMissionModal(m.id);
+          };
+        } else if (m.simType === "magnet") {
+          modalBox.querySelectorAll("[data-mag]").forEach((btn) => {
+            btn.onclick = () => {
+              state.simMagnetType = btn.getAttribute("data-mag");
+              openMissionModal(m.id);
+            };
+          });
+        } else if (m.simType === "generator") {
+          const rng = document.getElementById("sim-gen-range");
+          rng.addEventListener("input", () => {
+            state.simGenSpeed = Number(rng.value);
+            document.getElementById("sim-gen-val").textContent = `${state.simGenSpeed}x`;
+            document.getElementById("sim-gen-out").textContent =
+              `Putaran rotor ${state.simGenSpeed}x meningkatkan laju perubahan fluks magnetik pada kumparan generator.`;
+          });
+        } else if (m.simType === "energy") {
+          modalBox.querySelectorAll("[data-en]").forEach((btn) => {
+            btn.onclick = () => {
+              state.simEnergySource = btn.getAttribute("data-en");
+              openMissionModal(m.id);
+            };
+          });
+        }
+      }
+
+      function openMissionModal(id) {
+        const m = MISSIONS.find((item) => item.id === id);
+        if (!m) return;
+        const unlocked = m.id === 1 || state.completedMissions.has(m.id - 1) || state.completedMissions.has(m.id);
+        if (!unlocked) {
+          showModal(`
+            <span class="badge">Misi Terkunci</span>
+            <h2>Selesaikan Misi Sebelumnya Terlebih Dahulu</h2>
+            <p>Selesaikan Misi ${m.id - 1} terlebih dahulu agar alur pembelajaran dan pengumpulan artefak berjalan runtut.</p>
+            <div class="modal-footer">
+              <button class="btn" id="lock-back-btn">Buka Peta Misi</button>
+            </div>
+          `);
+          document.getElementById("lock-back-btn").onclick = openMapModal;
+          return;
+        }
+
+        state.activeMission = m;
+        state.selectedOption = null;
+
+        const optsHtml = m.question.options
+          .map((opt, idx) => `<button class="opt-btn" data-opt="${idx}">${String.fromCharCode(65 + idx)}. ${opt}</button>`)
+          .join("");
+
+        showModal(`
+          <span class="badge">${m.code} • ${m.location}</span>
+          <h2>${m.title}</h2>
+          <p>${m.summary}</p>
+          ${renderSimHtml(m)}
+          <h3>Tantangan Konsep</h3>
+          <p>${m.question.prompt}</p>
+          <div class="options" id="q-options">${optsHtml}</div>
+          <h3>Tantangan Perhitungan</h3>
+          <p>${m.calc.prompt}</p>
+          <input type="number" step="any" class="calc-input" id="calc-answer" placeholder="Jawaban angka..." />
+          <div id="feedback-box"></div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" id="m-cancel-btn">Tutup</button>
+            <button class="btn btn-success" id="m-submit-btn">Periksa Jawaban & Selesaikan Misi</button>
+          </div>
+        `);
+
+        bindSimEvents(m);
+
+        modalBox.querySelectorAll(".opt-btn").forEach((btn) => {
+          btn.onclick = () => {
+            modalBox.querySelectorAll(".opt-btn").forEach((b) => b.classList.remove("selected"));
+            btn.classList.add("selected");
+            state.selectedOption = Number(btn.getAttribute("data-opt"));
+          };
+        });
+
+        document.getElementById("m-cancel-btn").onclick = closeModal;
+
+        document.getElementById("m-submit-btn").onclick = () => {
+          const fb = document.getElementById("feedback-box");
+          const calcVal = parseFloat(document.getElementById("calc-answer").value);
+
+          if (state.selectedOption === null || Number.isNaN(calcVal)) {
+            fb.className = "err";
+            fb.innerHTML = "Silakan pilih salah satu opsi konsep (A–D) dan masukkan jawaban perhitungan terlebih dahulu.";
+            return;
+          }
+
+          const conceptOk = state.selectedOption === m.question.correct;
+          const calcOk = Math.abs(calcVal - m.calc.answer) <= m.calc.tolerance;
+
+          state.totalQuestions += 2;
+          if (conceptOk) state.answeredCorrect += 1;
+          if (calcOk) state.answeredCorrect += 1;
+
+          if (conceptOk && calcOk) {
+            const firstTime = !state.completedMissions.has(m.id);
+            state.completedMissions.add(m.id);
+            state.artefacts.add(m.artefact);
+            if (firstTime) state.score += 100;
+            else state.score += 20;
+
+            updateHUD();
+            fb.className = "ok";
+            fb.innerHTML = `
+              <strong>Hebat! Misi Selesai (+${firstTime ? 100 : 20} poin) • Artefak diperoleh: ${m.artefact}</strong><br/>
+              • Konsep: ${m.question.explainOk}<br/>
+              • Perhitungan: ${m.calc.explainOk}
+            `;
+            document.getElementById("m-submit-btn").textContent = "Lanjutkan Petualangan";
+            document.getElementById("m-submit-btn").onclick = () => {
+              closeModal();
+              if (state.completedMissions.size === MISSIONS.length && !state.finalChallengeDone) {
+                openFinalChallengeModal();
+              }
+            };
+          } else {
+            state.score = Math.max(0, state.score - 5);
+            updateHUD();
+            fb.className = "err";
+            let msg = "<strong>Belum tepat, coba periksa kembali:</strong><br/>";
+            if (!conceptOk) msg += `• Konsep: ${m.question.explainErr}<br/>`;
+            else msg += "• Konsep: Sudah tepat!<br/>";
+            if (!calcOk) msg += `• Perhitungan: ${m.calc.explainErr}`;
+            else msg += "• Perhitungan: Sudah tepat!";
+            fb.innerHTML = msg;
+          }
+        };
+      }
+
+      function openFinalChallengeModal() {
+        showModal(`
+          <span class="badge">Tantangan Akhir Penyelamat Nusantara</span>
+          <h2>Uji Integrasi Listrik, Magnet & Energi Bersih</h2>
+          <p>Seluruh 5 misi telah tuntas! Jawab tantangan integratif berikut untuk membuka <strong>Peti Harta Karun Masa Depan Indonesia</strong>.</p>
+          <p><strong>Situasi:</strong> Sebuah desa pesisir yang juga memiliki area pengelolaan sampah ingin membangun sistem lampu hemat energi dan memilah limbah besi. Jika tegangan baterai 12 V dan hambatan total beban 6 Ω, berapakah kuat arus listrik (I) dalam Ampere? (Tulis angka saja)</p>
+          <input type="number" step="any" class="calc-input" id="final-calc" placeholder="Angka (A)..." />
+          <div id="feedback-box"></div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" id="final-close-btn">Nanti Saja</button>
+            <button class="btn btn-warn" id="final-submit-btn">Selesaikan Tantangan Akhir</button>
+          </div>
+        `);
+
+        document.getElementById("final-close-btn").onclick = closeModal;
+        document.getElementById("final-submit-btn").onclick = () => {
+          const val = parseFloat(document.getElementById("final-calc").value);
+          const fb = document.getElementById("feedback-box");
+          state.totalQuestions += 1;
+          if (Math.abs(val - 2) <= 0.01) {
+            state.answeredCorrect += 1;
+            if (!state.finalChallengeDone) {
+              state.finalChallengeDone = true;
+              state.score += 150;
+            }
+            updateHUD();
+            fb.className = "ok";
+            fb.innerHTML = "<strong>Tantangan Akhir Tuntas (+150 poin)!</strong> Menurut Hukum Ohm (I = V / R), 12 V / 6 Ω = 2 Ampere. Peti Harta Karun kini dapat dibuka!";
+            document.getElementById("final-submit-btn").textContent = "Buka Peti Harta Karun";
+            document.getElementById("final-submit-btn").onclick = openChestModal;
+          } else {
+            fb.className = "err";
+            fb.innerHTML = "Gunakan Hukum Ohm: I = V / R dengan V = 12 V dan R = 6 Ω.";
+          }
+        };
+      }
+
+      function openChestModal() {
+        if (state.completedMissions.size < MISSIONS.length) {
+          showModal(`
+            <span class="badge">Peti Harta Karun Terkunci</span>
+            <h2>Selesaikan Seluruh Misi Terlebih Dahulu</h2>
+            <p>Kamu baru menyelesaikan <strong>${state.completedMissions.size} dari ${MISSIONS.length}</strong> misi. Kumpulkan semua artefak terlebih dahulu agar Peti Harta Karun dapat terbuka.</p>
+            <div class="modal-footer">
+              <button class="btn" id="chest-map-btn">Lihat Peta Misi</button>
+            </div>
+          `);
+          document.getElementById("chest-map-btn").onclick = openMapModal;
+          return;
+        }
+
+        if (!state.finalChallengeDone) {
+          openFinalChallengeModal();
+          return;
+        }
+
+        if (!state.chestOpened) {
+          state.chestOpened = true;
+          state.score += 100;
+          chestLid.rotation.x = -0.85;
+          updateHUD();
+        }
+
+        const chips = MISSIONS.map((m) => {
+          const has = state.artefacts.has(m.artefact);
+          return `<span class="artefact-chip ${has ? "collected" : ""}">${has ? "★ " : ""}${m.artefact}</span>`;
+        }).join("");
+
+        showModal(`
+          <span class="badge">Harta Karun Masa Depan Indonesia Terbuka!</span>
+          <h2>Warisan Sains & Energi Bersih Nusantara</h2>
+          <p>Selamat! Kamu telah menyatukan pemahaman listrik statis & dinamis, kemagnetan & elektromagnetik, serta energi alternatif untuk masa depan Indonesia yang bersih dan berkelanjutan.</p>
+          <h3>Artefak Pengetahuan Terkumpul</h3>
+          <div class="artefact-list">${chips}</div>
+          <div class="modal-footer">
+            <button class="btn btn-success" id="chest-eval-btn">Lihat Evaluasi & Refleksi</button>
+            <button class="btn btn-secondary" id="chest-done-btn">Kembali ke Dunia 3D</button>
+          </div>
+        `);
+        document.getElementById("chest-eval-btn").onclick = openEvalModal;
+        document.getElementById("chest-done-btn").onclick = closeModal;
+      }
+
+      function openEvalModal() {
+        const chips = MISSIONS.map((m) => {
+          const has = state.artefacts.has(m.artefact);
+          return `<span class="artefact-chip ${has ? "collected" : ""}">${has ? "✓ " : "○ "}${m.artefact}</span>`;
+        }).join("");
+
+        showModal(`
+          <span class="badge">Evaluasi & Refleksi Akhir</span>
+          <h2>Rekapitulasi Hasil Petualangan</h2>
+          <div class="sim-box">
+            <p><strong>Skor Pengetahuan:</strong> ${state.score} poin</p>
+            <p><strong>Misi Diselesaikan:</strong> ${state.completedMissions.size} / ${MISSIONS.length} misi</p>
+            <p><strong>Jawaban Benar:</strong> ${state.answeredCorrect} / ${state.totalQuestions} percobaan soal</p>
+            <p><strong>Artefak Terkumpul:</strong> ${state.artefacts.size} / ${MISSIONS.length} artefak</p>
+          </div>
+          <div class="artefact-list">${chips}</div>
+          <h3>Refleksi Pembelajaran & Aksi Nyata</h3>
+          <p>1. Bagaimana kamu membedakan arah arus listrik konvensional, rangkaian seri/paralel, serta peran generator dan energi terbarukan di sekitarmu?<br/>
+             2. Langkah hemat energi apa yang akan kamu lakukan hari ini (misalnya mematikan lampu/kipas saat keluar ruangan, mencabut pengisi daya setelah penuh, dan memilah sampah)?</p>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" id="eval-close-btn">Tutup</button>
+            <button class="btn btn-warn" id="eval-restart-btn">Ulangi Petualangan</button>
+          </div>
+        `);
+        document.getElementById("eval-close-btn").onclick = closeModal;
+        document.getElementById("eval-restart-btn").onclick = () => {
+          state.score = 0;
+          state.completedMissions.clear();
+          state.artefacts.clear();
+          state.answeredCorrect = 0;
+          state.totalQuestions = 0;
+          state.finalChallengeDone = false;
+          state.chestOpened = false;
+          chestLid.rotation.x = 0;
+          player.position.set(0, 0.5, 18);
+          updateHUD();
+          closeModal();
+          openMapModal();
+        };
+      }
+
+      document.getElementById("btn-open-map").onclick = openMapModal;
+      document.getElementById("btn-open-guide").onclick = openGuideModal;
+      document.getElementById("btn-open-chest").onclick = openChestModal;
+      document.getElementById("btn-open-eval").onclick = openEvalModal;
+
+      function getNearestInteractable() {
+        let best = null;
+        let bestDist = 4.2;
+        for (const n of missionNodes) {
+          const d = Math.hypot(player.position.x - n.mission.pos.x, player.position.z - n.mission.pos.z);
+          if (d < bestDist) {
+            bestDist = d;
+            best = { type: "mission", id: n.mission.id, label: `[E / Tap] Mulai ${n.mission.code}: ${n.mission.title}` };
+          }
+        }
+        const dChest = Math.hypot(player.position.x - chestGroup.position.x, player.position.z - chestGroup.position.z);
+        if (dChest < bestDist) {
+          best = { type: "chest", label: `[E / Tap] Peti Harta Karun Masa Depan Indonesia` };
+        }
+        return best;
+      }
+
+      function triggerNearestInteraction() {
+        const target = getNearestInteractable();
+        if (!target) {
+          openMapModal();
+          return;
+        }
+        if (target.type === "mission") openMissionModal(target.id);
+        else if (target.type === "chest") openChestModal();
+      }
+
+      interactPrompt.addEventListener("click", () => {
+        if (!isModalOpen()) triggerNearestInteraction();
+      });
+
+      // ==========================================
+      // LOOP ANIMASI & FISIKA KARAKTER 3D
+      // ==========================================
+      let velY = 0;
+      const clock = new THREE.Clock();
+
+      function getGroundHeight(x, z) {
+        let y = -1.6 + Math.sin(x * 0.12) * 0.45 + Math.cos(z * 0.12) * 0.45;
+        if (z < -25) {
+          y += Math.min(8, (-25 - z) * 0.35) + Math.abs(Math.sin(x * 0.18)) * 1.4;
+        }
+        return y;
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.elapsedTime;
+
+        if (state.started && !isModalOpen()) {
+          let moveX = joyVec.x;
+          let moveZ = joyVec.z;
+
+          if (keys["KeyA"] || keys["ArrowLeft"]) moveX -= 1;
+          if (keys["KeyD"] || keys["ArrowRight"]) moveX += 1;
+          if (keys["KeyW"] || keys["ArrowUp"]) moveZ -= 1;
+          if (keys["KeyS"] || keys["ArrowDown"]) moveZ += 1;
+
+          const mag = Math.hypot(moveX, moveZ);
+          if (mag > 0) {
+            moveX /= Math.max(1, mag);
+            moveZ /= Math.max(1, mag);
+          }
+
+          const isRunning = keys["ShiftLeft"] || keys["ShiftRight"];
+          const inWater = player.position.y < waterMesh.position.y - 0.2;
+          const speed = (inWater ? 5.5 : 7.2) * (isRunning ? 1.55 : 1);
+
+          player.position.x = Math.max(-42, Math.min(42, player.position.x + moveX * speed * dt));
+          player.position.z = Math.max(-36, Math.min(36, player.position.z + moveZ * speed * dt));
+
+          if (mag > 0.05) {
+            player.rotation.y = Math.atan2(moveX, moveZ);
+          }
+
+          const groundY = getGroundHeight(player.position.x, player.position.z);
+          const jumpPressed = keys["Space"] || touchJumpHeld;
+
+          if (inWater) {
+            let swimY = 0;
+            if (jumpPressed) swimY += 4.2;
+            if (keys["KeyC"] || keys["ControlLeft"]) swimY -= 4.2;
+            player.position.y = Math.max(groundY + 0.35, Math.min(waterMesh.position.y + 0.3, player.position.y + swimY * dt));
+            velY = 0;
+          } else {
+            if (jumpPressed && player.position.y <= groundY + 0.08) {
+              velY = 7.5;
+            }
+            velY -= 18 * dt;
+            player.position.y += velY * dt;
+            if (player.position.y <= groundY) {
+              player.position.y = groundY;
+              velY = 0;
+            }
+          }
+
+          const nearest = getNearestInteractable();
+          if (nearest) {
+            interactPrompt.style.display = "block";
+            interactPrompt.textContent = nearest.label;
+          } else {
+            interactPrompt.style.display = "none";
+          }
+
+          updateHUD();
+        } else {
+          interactPrompt.style.display = "none";
+        }
+
+        const desiredCamX = player.position.x;
+        const desiredCamY = Math.max(getGroundHeight(player.position.x, player.position.z + 9) + 2.2, player.position.y + 5.2);
+        const desiredCamZ = player.position.z + 10.5;
+        camera.position.lerp(new THREE.Vector3(desiredCamX, desiredCamY, desiredCamZ), 0.1);
+        camera.lookAt(player.position.x, player.position.y + 1.1, player.position.z - 1.5);
+
+        fishList.forEach((f) => {
+          f.angle += f.speed * dt;
+          f.group.position.x = Math.cos(f.angle) * f.radius;
+          f.group.position.z = Math.sin(f.angle) * f.radius;
+          f.group.position.y = f.yBase + Math.sin(elapsed * 2 + f.angle) * 0.25;
+          f.group.rotation.y = -f.angle;
+        });
+
+        seaPlants.forEach((p) => {
+          p.mesh.rotation.z = Math.sin(elapsed * 1.8 + p.phase) * 0.14;
+        });
+
+        const bAttr = bubbles.geometry.attributes.position;
+        for (let i = 0; i < bubbleCount; i++) {
+          let by = bAttr.getY(i) + 0.9 * dt;
+          if (by > waterMesh.position.y - 0.1) by = -1.8;
+          bAttr.setY(i, by);
+        }
+        bAttr.needsUpdate = true;
+
+        missionNodes.forEach((n, idx) => {
+          n.beacon.rotation.y = elapsed * 1.6 + idx;
+          n.beacon.position.y = 1.4 + Math.sin(elapsed * 2.5 + idx) * 0.2;
+          const done = state.completedMissions.has(n.mission.id);
+          n.beacon.material.color.setHex(done ? 0x10b981 : 0xfbbf24);
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      openIntroModal();
+      animate();
+    })();
+  </script>
+</body>
+</html>

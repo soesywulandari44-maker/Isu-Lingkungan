@@ -1,0 +1,6 @@
+{
+  "name": "Petualangan Menyelamatkan Masa Depan Indonesia — MPI 3D",
+  "description": "Media Pembelajaran Interaktif 3D IPA Kelas IX Bab 5 (Listrik, Magnet, dan Energi Alternatif) dengan simulasi fisika interaktif dan backsound.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
