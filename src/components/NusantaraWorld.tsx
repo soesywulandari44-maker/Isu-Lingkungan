@@ -283,16 +283,18 @@ export function NusantaraWorld({
       }
     }
 
-    // Multi-part swimming fish
+    // Multi-part swimming fish (nose points along local +X, tail at -X)
+    const fishEyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
     const fishList: {
       group: THREE.Group;
       tail: THREE.Mesh;
-      angle: number;
-      radius: number;
+      heading: number;
       speed: number;
+      turnRate: number;
       yBase: number;
+      phase: number;
     }[] = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 18; i++) {
       const fishGroup = new THREE.Group();
       const fishColor = coralColors[(i + 1) % coralColors.length];
       const fishMat = new THREE.MeshStandardMaterial({ color: fishColor, roughness: 0.4, metalness: 0.15 });
@@ -309,18 +311,30 @@ export function NusantaraWorld({
       dorsal.position.set(-0.05, 0.24, 0);
       fishGroup.add(dorsal);
 
-      const angle = (i / 16) * Math.PI * 2;
-      const radius = 7 + (i % 5) * 4.6;
-      const yBase = 0.1 + (i % 4) * 0.35;
-      fishGroup.position.set(Math.cos(angle) * radius, yBase, Math.sin(angle) * radius);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), fishEyeMat);
+      eyeL.position.set(0.25, 0.06, 0.11);
+      fishGroup.add(eyeL);
+
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), fishEyeMat);
+      eyeR.position.set(0.25, 0.06, -0.11);
+      fishGroup.add(eyeR);
+
+      // Spread fish across underwater mission areas & reefs
+      const startX = -26 + ((i * 11) % 52);
+      const startZ = -18 + ((i * 9) % 38);
+      const heading = ((i * 1.15) % (Math.PI * 2)) - Math.PI;
+      const yBase = 0.05 + (i % 4) * 0.34;
+      fishGroup.position.set(startX, yBase, startZ);
+      fishGroup.rotation.y = -heading;
       scene.add(fishGroup);
       fishList.push({
         group: fishGroup,
         tail,
-        angle,
-        radius,
-        speed: 0.32 + (i % 4) * 0.11,
+        heading,
+        speed: 2.2 + (i % 4) * 0.55,
+        turnRate: (i % 2 === 0 ? 1 : -1) * (0.12 + (i % 3) * 0.06),
         yBase,
+        phase: i * 0.8,
       });
     }
 
@@ -784,14 +798,37 @@ export function NusantaraWorld({
       _currentLookAt.lerp(_desiredLookAt, 1 - Math.exp(-8 * dt));
       camera.lookAt(_currentLookAt);
 
-      // Animate fish, plants, bubbles, beacons, rotors & chest lid
+      // Animate fish moving forward nose-first across mission waters
       for (const f of fishList) {
-        f.angle += f.speed * dt;
-        f.group.position.x = Math.cos(f.angle) * f.radius;
-        f.group.position.z = Math.sin(f.angle) * f.radius;
-        f.group.position.y = f.yBase + Math.sin(elapsed * 2 + f.angle) * 0.24;
-        f.group.rotation.y = -f.angle + Math.PI / 2;
-        f.tail.rotation.y = Math.sin(elapsed * 9 + f.angle) * 0.35;
+        f.heading += (f.turnRate + Math.sin(elapsed * 0.7 + f.phase) * 0.12) * dt;
+        const vx = Math.cos(f.heading) * f.speed;
+        const vz = Math.sin(f.heading) * f.speed;
+
+        f.group.position.x += vx * dt;
+        f.group.position.z += vz * dt;
+
+        // Smoothly steer inward if reaching basin boundaries
+        if (
+          f.group.position.x > 34 ||
+          f.group.position.x < -34 ||
+          f.group.position.z > 24 ||
+          f.group.position.z < -21
+        ) {
+          const toCenterAngle = Math.atan2(-f.group.position.z, -f.group.position.x);
+          const diff = Math.atan2(
+            Math.sin(toCenterAngle - f.heading),
+            Math.cos(toCenterAngle - f.heading)
+          );
+          f.heading += diff * Math.min(1, dt * 2.5);
+        }
+
+        const gy = getGroundHeight(f.group.position.x, f.group.position.z);
+        const targetY = Math.max(gy + 0.55, Math.min(waterMesh.position.y - 0.35, f.yBase + Math.sin(elapsed * 2 + f.phase) * 0.22));
+        f.group.position.y = targetY;
+
+        // Align local +X (fish nose) strictly with forward velocity (vx, vz)
+        f.group.rotation.y = Math.atan2(-vz, vx);
+        f.tail.rotation.y = Math.sin(elapsed * 10 + f.phase) * 0.38;
       }
 
       for (const p of seaPlants) {
